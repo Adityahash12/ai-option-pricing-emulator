@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Option Pricing Emulator</title>
+    <meta name="description" content="Real-time option pricing powered by a neural network trained on Black-Scholes. Compare AI predictions with analytical prices instantly.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- Animated gradient orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="container">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-badge">AI-POWERED</div>
+        <h1 id="page-title">Option Pricing Emulator</h1>
+        <p class="header-sub">Neural network trained on Black-Scholes&ensp;·&ensp;Real-time pricing&ensp;·&ensp;5-10× faster inference</p>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+
+        <!-- LEFT: Input Panel -->
+        <section class="panel input-panel" aria-label="Option parameters">
+            <h2 class="panel-title">
+                <span class="icon">⚙</span> Parameters
+            </h2>
+
+            <div class="slider-group" id="slider-S">
+                <div class="slider-header">
+                    <label for="input-S">Stock Price (S)</label>
+                    <output id="val-S" class="slider-value">$125.00</output>
+                </div>
+                <input type="range" id="input-S" min="50" max="200" step="0.5" value="125">
+            </div>
+
+            <div class="slider-group" id="slider-K">
+                <div class="slider-header">
+                    <label for="input-K">Strike Price (K)</label>
+                    <output id="val-K" class="slider-value">$125.00</output>
+                </div>
+                <input type="range" id="input-K" min="50" max="200" step="0.5" value="125">
+            </div>
+
+            <div class="slider-group" id="slider-T">
+                <div class="slider-header">
+                    <label for="input-T">Time to Maturity (T)</label>
+                    <output id="val-T" class="slider-value">1.00 yr</output>
+                </div>
+                <input type="range" id="input-T" min="0.1" max="3.0" step="0.05" value="1.0">
+            </div>
+
+            <div class="slider-group" id="slider-sigma">
+                <div class="slider-header">
+                    <label for="input-sigma">Volatility (σ)</label>
+                    <output id="val-sigma" class="slider-value">30.0%</output>
+                </div>
+                <input type="range" id="input-sigma" min="0.1" max="0.6" step="0.01" value="0.30">
+            </div>
+
+            <div class="slider-group" id="slider-r">
+                <div class="slider-header">
+                    <label for="input-r">Risk-free Rate (r)</label>
+                    <output id="val-r" class="slider-value">5.00%</output>
+                </div>
+                <input type="range" id="input-r" min="0.01" max="0.08" step="0.001" value="0.05">
+            </div>
+
+            <button id="btn-price" class="btn-primary" type="button">
+                <span class="btn-icon">⚡</span> Price Option
+            </button>
+        </section>
+
+        <!-- RIGHT: Results Panel -->
+        <section class="panel results-panel" aria-label="Pricing results">
+
+            <!-- Price cards -->
+            <div class="price-cards">
+                <div class="price-card call-card" id="card-call">
+                    <div class="card-label">CALL OPTION</div>
+                    <div class="card-row">
+                        <div class="card-col">
+                            <span class="card-sublabel">AI Price</span>
+                            <span class="card-price" id="ai-call">—</span>
+                        </div>
+                        <div class="card-col">
+                            <span class="card-sublabel">BS Price</span>
+                            <span class="card-price muted" id="bs-call">—</span>
+                        </div>
+                    </div>
+                    <div class="card-error" id="err-call"></div>
+                </div>
+
+                <div class="price-card put-card" id="card-put">
+                    <div class="card-label">PUT OPTION</div>
+                    <div class="card-row">
+                        <div class="card-col">
+                            <span class="card-sublabel">AI Price</span>
+                            <span class="card-price" id="ai-put">—</span>
+                        </div>
+                        <div class="card-col">
+                            <span class="card-sublabel">BS Price</span>
+                            <span class="card-price muted" id="bs-put">—</span>
+                        </div>
+                    </div>
+                    <div class="card-error" id="err-put"></div>
+                </div>
+            </div>
+
+            <!-- Greeks -->
+            <div class="greeks-panel" id="greeks-section">
+                <h3 class="section-title"><span class="icon">Δ</span> Greeks</h3>
+                <div class="greeks-grid">
+                    <div class="greek-item"><span class="greek-symbol">Δ</span><span class="greek-label">Delta</span><span class="greek-val" id="g-delta">—</span></div>
+                    <div class="greek-item"><span class="greek-symbol">Γ</span><span class="greek-label">Gamma</span><span class="greek-val" id="g-gamma">—</span></div>
+                    <div class="greek-item"><span class="greek-symbol">Θ</span><span class="greek-label">Theta</span><span class="greek-val" id="g-theta">—</span></div>
+                    <div class="greek-item"><span class="greek-symbol">ν</span><span class="greek-label">Vega</span><span class="greek-val" id="g-vega">—</span></div>
+                    <div class="greek-item"><span class="greek-symbol">ρ</span><span class="greek-label">Rho</span><span class="greek-val" id="g-rho">—</span></div>
+                </div>
+            </div>
+
+            <!-- Speed comparison -->
+            <div class="speed-panel" id="speed-section">
+                <h3 class="section-title"><span class="icon">⏱</span> Speed</h3>
+                <div class="speed-bars">
+                    <div class="speed-row">
+                        <span class="speed-label">Black-Scholes</span>
+                        <div class="bar-track"><div class="bar-fill bar-bs" id="bar-bs"></div></div>
+                        <span class="speed-time" id="time-bs">—</span>
+                    </div>
+                    <div class="speed-row">
+                        <span class="speed-label">Neural Network</span>
+                        <div class="bar-track"><div class="bar-fill bar-nn" id="bar-nn"></div></div>
+                        <span class="speed-time" id="time-nn">—</span>
+                    </div>
+                </div>
+                <div class="speedup-badge" id="speedup-badge">—</div>
+            </div>
+
+        </section>
+    </div>
+
+    <footer class="footer">
+        <p>Built with PyTorch + Flask&ensp;·&ensp;Black-Scholes-Merton (1973)&ensp;·&ensp;MLP with 3 hidden layers</p>
+    </footer>
+</div>
+
+<script>
+(function () {
+    // --- Slider display formatting ---
+    const formatters = {
+        S:     v => `$${parseFloat(v).toFixed(2)}`,
+        K:     v => `$${parseFloat(v).toFixed(2)}`,
+        T:     v => `${parseFloat(v).toFixed(2)} yr`,
+        sigma: v => `${(parseFloat(v) * 100).toFixed(1)}%`,
+        r:     v => `${(parseFloat(v) * 100).toFixed(2)}%`,
+    };
+
+    const params = ['S', 'K', 'T', 'sigma', 'r'];
+
+    params.forEach(p => {
+        const input = document.getElementById(`input-${p}`);
+        const output = document.getElementById(`val-${p}`);
+        input.addEventListener('input', () => {
+            output.textContent = formatters[p](input.value);
+        });
+    });
+
+    // --- API call ---
+    const btn = document.getElementById('btn-price');
+    let loading = false;
+
+    async function fetchPrice() {
+        if (loading) return;
+        loading = true;
+        btn.classList.add('loading');
+        btn.textContent = 'Calculating…';
+
+        const body = {};
+        params.forEach(p => { body[p] = parseFloat(document.getElementById(`input-${p}`).value); });
+
+        try {
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            const data = await res.json();
+            updateUI(data);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            loading = false;
+            btn.classList.remove('loading');
+            btn.innerHTML = '<span class="btn-icon">⚡</span> Price Option';
+        }
+    }
+
+    btn.addEventListener('click', fetchPrice);
+
+    // --- Update UI ---
+    function updateUI(d) {
+        // Prices
+        animateValue('ai-call', d.ai.call, '$');
+        animateValue('bs-call', d.bs.call, '$');
+        animateValue('ai-put',  d.ai.put,  '$');
+        animateValue('bs-put',  d.bs.put,  '$');
+
+        // Errors
+        document.getElementById('err-call').textContent =
+            `Error: $${d.errors.call_abs.toFixed(4)} (${d.errors.call_pct.toFixed(3)}%)`;
+        document.getElementById('err-put').textContent =
+            `Error: $${d.errors.put_abs.toFixed(4)} (${d.errors.put_pct.toFixed(3)}%)`;
+
+        // Greeks
+        document.getElementById('g-delta').textContent = d.greeks.delta.toFixed(4);
+        document.getElementById('g-gamma').textContent = d.greeks.gamma.toFixed(6);
+        document.getElementById('g-theta').textContent = d.greeks.theta.toFixed(4);
+        document.getElementById('g-vega').textContent  = d.greeks.vega.toFixed(4);
+        document.getElementById('g-rho').textContent   = d.greeks.rho.toFixed(4);
+
+        // Speed bars
+        const maxTime = Math.max(d.speed.bs_us, d.speed.ai_us);
+        document.getElementById('bar-bs').style.width = `${(d.speed.bs_us / maxTime) * 100}%`;
+        document.getElementById('bar-nn').style.width = `${(d.speed.ai_us / maxTime) * 100}%`;
+        document.getElementById('time-bs').textContent = `${d.speed.bs_us.toFixed(1)} μs`;
+        document.getElementById('time-nn').textContent = `${d.speed.ai_us.toFixed(1)} μs`;
+        document.getElementById('speedup-badge').textContent = `${d.speed.speedup}× faster`;
+
+        // Pulse animation
+        document.querySelectorAll('.price-card').forEach(c => {
+            c.classList.remove('pulse');
+            void c.offsetWidth; // reflow
+            c.classList.add('pulse');
+        });
+    }
+
+    function animateValue(id, value, prefix = '') {
+        const el = document.getElementById(id);
+        el.textContent = `${prefix}${value.toFixed(4)}`;
+    }
+
+    // Auto-price on load
+    fetchPrice();
+})();
+</script>
+
+</body>
+</html>
